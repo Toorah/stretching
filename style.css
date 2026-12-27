@@ -30,7 +30,7 @@ svg{display:block;width:100%;height:100%;overflow:visible}
 polyline{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:9}
 .body,.near{stroke-width:10}polyline.body{stroke:#fff}.near{stroke:var(--lime)}.far{stroke:#b04d83}.arm{stroke:var(--pink);stroke-width:7}.head{fill:#fff}
 .floor{stroke:#8d3f6c;stroke-width:3;stroke-linecap:round}.prop{stroke:#8d3f6c;stroke-width:4;fill:none;stroke-linecap:round}.band{stroke:#ff6b4a;stroke-width:3}.wt{fill:#ff6b4a}
-.note{background:var(--soft);padding:14px 16px;border-radius:12px;max-width:none;margin-top:0}
+.note{background:var(--soft);padding:14px 16px;border-radius:12px;max-width:none}
 .wk{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;color:var(--mute)}.wk select{color:var(--ink)}
 .list{list-style:none;margin:0;padding:0}
 .list li{display:grid;grid-template-columns:112px 1fr auto;gap:14px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
@@ -61,5 +61,10 @@ summary{cursor:pointer;color:var(--link);min-height:32px;padding-block:4px}
 #pphase{display:block;font-size:26px}
 .pbtn{display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px;margin:12px 0}#player #pp{background:var(--lime);color:#2a0a1e;font-weight:600;min-height:56px}
 dialog{border:0;border-radius:16px;padding:24px;background:var(--bg);color:var(--ink);max-width:min(380px,90vw)}dialog::backdrop{background:#1c0815cc}dialog h2{margin:0}dialog button{display:block;width:100%;margin-top:10px}
+.new header nav,.new #plan{display:none}
+a.go{display:inline-block;border-radius:10px;text-decoration:none}
+.routes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.routes button{text-align:start;padding:18px;display:flex;flex-direction:column;gap:8px}.routes b{font:600 22px/1.1 Gabarito,sans-serif}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:560px}.pair div{background:var(--plum);border-radius:12px;padding:10px}.q{margin:18px 0 10px}
+.res{background:var(--plum);color:#fff;border-radius:16px;padding:22px;margin-top:32px}.res h2{margin:0;font-size:30px}.res button{display:block;margin-top:14px}.res button:not(.go){background:#6a2550;color:#fff}
 @media(max-width:640px){.hero .in{grid-template-columns:1fr;gap:4px;padding-block:20px}.hfig{height:190px;order:-1}.list li{grid-template-columns:84px 1fr}.th{height:68px;padding:5px}.tog{grid-column:2;justify-self:start}.wrow{grid-template-columns:1fr}}
 @media(orientation:landscape) and (max-height:520px){#player{grid-template:auto 1fr/1fr 1fr;column-gap:20px}.ptop{grid-column:1/-1}}

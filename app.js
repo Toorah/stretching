@@ -2,7 +2,7 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const KEY = 'stretching.v1';
 const DEF = { floss: 3, slow: 6, ready: 8, rest: 30, voice: '', speak: true, count: true, beep: true, tight: '' };
-let S = { plan: 'nerve', off: { nerve: [], muscle: [] }, back: { nerve: 0, muscle: 0 }, set: { ...DEF }, log: { nerve: {}, muscle: {} } };
+let S = { picked: false, test: {}, plan: 'nerve', off: { nerve: [], muscle: [] }, back: { nerve: 0, muscle: 0 }, set: { ...DEF }, log: { nerve: {}, muscle: {} } };
 let saveOk = true;
 const merge = d => {
   if (!d || typeof d !== 'object' || !d.log) throw Error('Not a backup from this app');
@@ -190,10 +190,43 @@ function finish(done) {
 /* views */
 let view = 'today', kind = null, ciDate = today();
 const nav = v => { if (location.hash.slice(1) === v) show(); else location.hash = v; };
-const show = () => { const h = location.hash.slice(1); view = ['today', 'checkin', 'progress', 'settings'].includes(h) ? h : 'today'; render(); scrollTo(0, 0); };
+const show = () => { const h = location.hash.slice(1); view = h === 'test' ? h : !S.picked ? 'start' : V[h] ? h : 'today'; render(); scrollTo(0, 0); };
 const pills = (name, val, opts) => `<div class="pills" role="group">${opts.map(([v, l]) => `<button data-set="${name}" data-v="${esc(v)}" aria-pressed="${String(val ?? '') === String(v)}">${l}</button>`).join('')}</div>`;
 
+/* route test: any nerve sign means the nerve plan; all clear means the muscle plan */
+const asked = () => TESTS.flatMap(t => t.qs).filter(q => !q.if || S.test[q.if[0]] === q.if[1]);
+const verdict = () => {
+  const v = asked().map(q => S.test[q.id]);
+  if (v.some(x => !x)) return null;
+  const sign = asked().some(q => S.test[q.id] === 'nerve' && !(q.id === 'fold'));
+  return sign ? 'nerve' : v.every(x => x === 'clear') ? 'muscle' : 'unsure';
+};
+const ROUTE = {
+  nerve: 'For a pull behind the knee or in the calf, or hamstrings that never seem to loosen. Daily nerve flossing, plus three strength-stretch sessions a week.',
+  muscle: 'For when the nerve is not the limit. Three or four split sessions a week, plus a 5-minute top-up on other days.',
+};
+const WHY = {
+  nerve: 'At least one answer points to the sciatic nerve. Flossing comes first.',
+  muscle: 'Nothing points to the nerve. Muscle and stretch tolerance are the limit.',
+  unsure: 'The answers don’t settle it. The nerve plan covers both causes, so it is the safer start. Repeat the test in a week or so.',
+};
 const V = {
+  start() {
+    return `<section class="hero first"><div class="in"><div class="htxt"><h1>Which route fits you?</h1><p>Both build up to a front split. The test tells you which one you need.</p>
+      <a class="go" href="#test">Take the 2-minute test</a></div><div class="hfig">${still('split')}</div></div></section>
+      <div class="in body"><h2>Or pick one yourself</h2><div class="routes">${Object.entries(ROUTE).map(([k, t]) => `<button data-pick="${k}"><b>${PLANS[k].name}</b><span>${t}</span></button>`).join('')}</div>
+      <p class="sub">Your choice is saved on this device. You can change it later in Settings.${Object.values(S.log).some(l => Object.keys(l).length) ? ' Your check-ins so far are kept.' : ''}</p></div>`;
+  },
+  test() {
+    const v = verdict(), to = v === 'muscle' ? 'muscle' : 'nerve', other = to === 'nerve' ? 'muscle' : 'nerve';
+    return `<div class="in body"><p><a href="#start">Back to the routes</a></p><h1>Nerve or muscle?</h1>
+      <p class="note">If you have sciatica, a disc problem or back pain that travels down the leg, see a physio before doing this.</p>
+      <p>Try each test on both legs. If one leg reacts, answer for that leg.</p>
+      ${TESTS.map(t => `<h2>${t.n}</h2><div class="pair">${t.pose.map(p => `<div>${figure(p)}</div>`).join('')}</div><p>${t.how} <a href="${t.src[1]}" target="_blank" rel="noopener">Watch: ${t.src[0]}</a></p>
+        ${t.qs.filter(q => asked().includes(q)).map(q => `<h3 class="q">${q.q}</h3>${pills('q:' + q.id, S.test[q.id], q.a)}${q.hint ? `<p class="sub">${q.hint}</p>` : ''}`).join('')}`).join('')}
+      <div role="status">${v ? `<div class="res"><h2>${PLANS[to].name}</h2><p>${WHY[v]}</p><button class="go" data-pick="${to}">Use this plan</button><button data-pick="${other}">Use the ${PLANS[other].name.toLowerCase()} instead</button></div>` : '<p class="sub">Answer every question to see your route.</p>'}</div>
+      <p class="sub">This is a self-check from the videos, not a diagnosis.</p></div>`;
+  },
   today() {
     const w = week(), p = P(), k = kind && p.kinds[kind] ? kind : suggested(), its = items(k), all = p.build(k, w, S.set.tight), d = today(), e = entry(d);
     const parts = []; all.forEach(i => { let g = parts.find(x => x.p === i.p); if (!g) parts.push(g = { p: i.p, xs: [] }); if (!g.xs.some(x => x.ex === i.ex)) g.xs.push(i); });
@@ -248,6 +281,7 @@ const V = {
     const c = S.set, r = (k, l, a, b, s, u = 's') => `<label class="rng" for="s-${k}">${l}<output>${c[k]} ${u}</output><input type="range" id="s-${k}" data-rng="${k}" min="${a}" max="${b}" step="${s}" value="${esc(c[k])}"></label>`;
     const ck = (k, l) => `<label class="ck"><input type="checkbox" id="s-${k}" data-ck="${k}" ${c[k] ? 'checked' : ''}>${l}</label>`;
     return `<div class="in body"><h1>Settings</h1>
+      <h2>Route</h2><p>You are on the ${P().name.toLowerCase()}. Check-ins are kept for each route if you switch.</p><p><a href="#start">Change route</a> or <a href="#test">take the test</a></p>
       <h2>Pace</h2><p class="sub">The plans give reps and holds but not these four. They are this app’s defaults, so set what feels right.</p>
       ${r('floss', 'One flossing or rocking rep', 2, 8, .5)}${r('slow', 'One slow strength or hinge rep', 4, 12, 1)}${r('ready', 'Get ready before an exercise', 4, 20, 1)}${r('rest', 'Rest between strength sets', 0, 120, 10)}
       <h2>Tighter side</h2><p class="sub">From week 5 the muscle plan adds a second split round on it.</p>${pills('tight', c.tight, [['', 'Even'], ['Left', 'Left'], ['Right', 'Right']])}
@@ -258,6 +292,7 @@ const V = {
   },
 };
 function render() {
+  document.body.classList.toggle('new', !S.picked);
   document.querySelectorAll('nav a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + view));
   $('#plan').value = S.plan;
   $('main').innerHTML = V[view]();
@@ -277,7 +312,9 @@ document.addEventListener('click', ev => {
   if (b.id === 'tryv') return speak('Knee slider, left leg. Straighten, and bend.');
   if (b.id === 'imp') return $('#file').click();
   if (b.id === 'exp') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' })); a.download = `stretching-${today()}.json`; a.click(); return; }
+  if (d.pick) { S.plan = d.pick; S.picked = true; kind = null; ciDate = today(); save(); return nav('today'); }
   if (d.kind) kind = d.kind;
+  else if (d.set?.startsWith('q:')) { S.test[d.set.slice(2)] = d.v; save(); }
   else if (d.off) { const o = S.off[S.plan]; S.off[S.plan] = o.includes(d.off) ? o.filter(x => x !== d.off) : [...o, d.off]; save(); }
   else if (d.set === 'tight') { S.set.tight = d.v; save(); }
   else if (d.set) patch(ciDate, { [d.set]: String(entry(ciDate)[d.set] ?? '') === d.v ? undefined : d.v });

@@ -144,3 +144,20 @@ const PLANS = {
     },
   },
 };
+
+// The two tests both plans open with. `nerve` marks answers that point to the nerve, `clear` answers that rule it out.
+const FOLD = { t: 52, n: 45, a: [-30, -15] }, SLUMP = { ...CHAIR, t: 78, f: [0, -10, 82] };
+const TESTS = [
+  { n: 'Seated fold test', src: ['Livinleggings', YT('VuKQezeo3X4', 57)],
+    how: 'Sit with legs straight and toes pointed. Fold forward until you feel a stretch. Without moving your torso, pull your toes back.',
+    pose: [{ ...FOLD, f: [0, 0, 12], b: [0, 0, 12] }, { ...FOLD, f: [0, 0, 88], b: [0, 0, 88] }],
+    qs: [
+      { id: 'fold', q: 'What happens when you pull your toes back?', a: [['nerve', 'The pull jumps up'], ['clear', 'No real change'], ['unsure', 'Not sure']] },
+      { id: 'calf', if: ['fold', 'nerve'], q: 'Keep the feet still and lift your torso a little. Does it ease?', a: [['nerve', 'Yes, it eases'], ['unsure', 'No, or not sure']], hint: 'If it eases, the pull is not just your calf.' }] },
+  { n: 'Slump test', src: ['Movement Maintenance', YT('WZO5kQCrr98', 57)],
+    how: 'Sit on a chair edge, hands behind your back, and slump. Straighten one knee with the ankle pulled up. Then drop your chin to your chest.',
+    pose: [{ ...SLUMP, n: 88 }, { ...SLUMP, n: 12 }],
+    qs: [
+      { id: 'where', q: 'Where do you feel it?', a: [['nerve', 'Behind the knee or in the calf'], ['clear', 'Only in the hamstring belly'], ['unsure', 'Not sure']] },
+      { id: 'chin', q: 'Does it change when your chin drops?', a: [['nerve', 'Yes'], ['clear', 'No'], ['unsure', 'Not sure']] }] },
+];
