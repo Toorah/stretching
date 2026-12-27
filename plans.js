@@ -86,10 +86,9 @@ const CR = [0, 1, 2].flatMap(() => [['Contract', 6, 0], ['Relax', 6, 1]]);
 const PLANS = {
   nerve: {
     name: 'Nerve flossing plan', short: 'Nerve plan',
-    starts: ['2026-12-16', '2026-12-22', '2026-12-29', '2027-01-05', '2027-01-12', '2027-01-19', '2027-01-26', '2027-02-02'],
     kinds: { floss: 'Flossing', session: 'Full session' }, daily: 'floss',
     per: ['3', '2 to 3', '3', '3', '3', '3', '3', '0'],
-    focus: ['Learn the arched-back hinge', 'Two sessions is fine this week', 'First re-test on 4 Jan', 'More load, same calm intensity', 'Lighter week if anything is sore. Re-test on 18 Jan', 'Hips square, back knee down', 'Keep it steady, no maximal range yet', 'Warm up, floss, then measure'],
+    focus: ['Learn the arched-back hinge', 'The front split starts, on high blocks', 'First re-test on day 21', 'More load, same calm intensity', 'Lighter week if anything is sore. Re-test on day 35', 'Hips square, back knee down', 'Keep it steady, no maximal range yet', 'Warm up, floss, then measure'],
     effort: w => w < 2 ? 'Keep hamstring stretches at a calm 5 to 6 out of 10. Flossing is a mild pull, never pain.' : 'Flossing is a mild pull, never pain. Contract at 60 to 70% effort.',
     pain: 'Pain behind the knee or in the low back',
     build(kind, w) {
@@ -114,10 +113,9 @@ const PLANS = {
   },
   muscle: {
     name: 'Muscle-limited plan', short: 'Muscle plan',
-    starts: ['2026-12-17', '2026-12-22', '2026-12-29', '2027-01-05', '2027-01-12', '2027-01-19', '2027-01-26', '2027-02-02'],
     kinds: { topup: 'Daily top-up', session: 'Full session' }, daily: 'topup',
     per: ['3', '2 to 3', '3', '3 to 4', '3', '3 to 4', '3', '1 to 2'],
-    focus: ['High blocks, one round per side', 'Daily top-ups count', 'First re-test on 4 Jan', 'More load, same calm intensity', 'Easier week if anything is sore. Re-test on 18 Jan', 'Hips square, back knee pointing down', 'Hold steady, no maximal attempts yet', 'Full warm-up, then measure'],
+    focus: ['High blocks, one round per side', 'Strength work starts. Daily top-ups count', 'First re-test on day 21', 'More load, same calm intensity', 'Easier week if anything is sore. Re-test on day 35', 'Hips square, back knee pointing down', 'Hold steady, no maximal attempts yet', 'Full warm-up, then measure'],
     effort: () => 'Stretch at a strong but calm 6 to 7 out of 10. If you cannot breathe slowly, it is too deep.',
     pain: 'Sharp pain at the sit bone, behind the knee or in the front of the hip',
     build(kind, w, tight) {
@@ -146,4 +144,3 @@ const PLANS = {
     },
   },
 };
-const RETEST = ['2027-01-04', '2027-01-18', '2027-02-02', '2027-02-03', '2027-02-04', '2027-02-05', '2027-02-06'];

@@ -2,11 +2,11 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const KEY = 'stretching.v1';
 const DEF = { floss: 3, slow: 6, ready: 8, rest: 30, voice: '', speak: true, count: true, beep: true, tight: '' };
-let S = { plan: 'nerve', off: { nerve: [], muscle: [] }, shift: { nerve: 0, muscle: 0 }, set: { ...DEF }, log: { nerve: {}, muscle: {} } };
+let S = { plan: 'nerve', off: { nerve: [], muscle: [] }, back: { nerve: 0, muscle: 0 }, set: { ...DEF }, log: { nerve: {}, muscle: {} } };
 let saveOk = true;
 const merge = d => {
   if (!d || typeof d !== 'object' || !d.log) throw Error('Not a backup from this app');
-  S = { ...S, ...d, set: { ...DEF, ...d.set }, off: { ...S.off, ...d.off }, shift: { ...S.shift, ...d.shift }, log: { nerve: {}, muscle: {}, ...d.log } };
+  S = { ...S, ...d, set: { ...DEF, ...d.set }, off: { ...S.off, ...d.off }, back: { ...S.back, ...d.back }, log: { nerve: {}, muscle: {}, ...d.log } };
   if (!PLANS[S.plan]) S.plan = 'nerve';
 };
 try { const d = localStorage.getItem(KEY); if (d) merge(JSON.parse(d)); } catch { }
@@ -19,13 +19,18 @@ const add = (s, n) => { const d = day(s); d.setDate(d.getDate() + n); return iso
 const today = () => iso(new Date());
 const nice = (s, o = { weekday: 'long', day: 'numeric', month: 'long' }) => day(s).toLocaleDateString('en-GB', o);
 const P = () => PLANS[S.plan];
-const calWeek = (date = today()) => Math.max(0, P().starts.findLastIndex(x => x <= date));
-const week = () => Math.min(7, Math.max(0, calWeek() + S.shift[S.plan]));
 const wkName = w => w === 7 ? 'Test week' : `Week ${w + 1}`;
 const entry = d => S.log[S.plan][d] || {};
 const patch = (d, o) => { S.log[S.plan][d] = { ...entry(d), ...o }; save(); };
-const suggested = () => [1, 3, 5].includes(new Date().getDay()) || week() === 7 ? 'session' : P().daily;
-const isTest = d => day(d).getDay() === 0 || RETEST.includes(d);
+/* plan position: counts days with a check-in, never the calendar. S.back shifts it when a week is picked by hand */
+const checked = d => Object.entries(entry(d)).some(([k, v]) => v != null && v !== '' && !(v === 0 && k in P().kinds));
+const checkins = () => Object.keys(S.log[S.plan]).filter(checked).sort();
+const count = (d = today()) => checkins().filter(x => x < d).length;
+const pos = d => Math.max(0, count(d) + S.back[S.plan]);
+const weekOf = n => Math.min(7, Math.floor(n / 7));
+const week = d => weekOf(pos(d));
+const suggested = () => [0, 2, 4].includes(pos() % 7) || week() === 7 ? 'session' : P().daily;
+const isTest = d => pos(d) === 0 || pos(d) % 7 === 6 || week(d) === 7;
 
 /* figure */
 const LEN = { t: 38, n: 13, f: [27, 26, 9], b: [27, 26, 9], a: [18, 18] };
@@ -195,14 +200,14 @@ const V = {
     const done = Object.keys(p.kinds).filter(x => e[x]).map(x => `${p.kinds[x].toLowerCase()}${e[x] > 1 ? ` × ${+e[x]}` : ''}`);
     const amount = i => [i.reps && `${i.reps} reps`, i.hold && `hold ${i.hold} s`, i.seq && `${clock(i.seq.reduce((a, s) => a + s[1], 0))}`, i.sets > 1 && `${i.sets} sets`, (i.sides === 2 || i.only) && 'each leg'].filter(Boolean).join(', ');
     return `<section class="hero"><div class="in">
-      <div class="htxt"><p>${nice(d)}. ${wkName(w)}</p><h1>${p.kinds[k]}</h1>
+      <div class="htxt"><p>Day ${pos() + 1}, ${wkName(w).toLowerCase()}</p><h1>${p.kinds[k]}</h1>
       <div class="pills on">${Object.entries(p.kinds).map(([v, l]) => `<button data-kind="${v}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>
       <button class="go" id="go" ${its.length ? '' : 'disabled'}>Start, ${mins(timeline(its))}</button>
       <p>${done.length ? `Logged today: ${done.join(', ')}.` : k === suggested() ? 'This is today’s suggestion from the plan.' : `The plan suggests ${p.kinds[suggested()].toLowerCase()} today.`}</p></div>
       <div class="hfig">${still(k === 'session' ? 'split' : its[0]?.ex || 'split')}</div></div></section>
     <div class="in body">
       <p class="note"><b>${esc(p.focus[w])}.</b> ${p.effort(w)}${isTest(d) ? ` <a href="#checkin">Today is a measuring day.</a>` : ''}</p>
-      <div class="wk"><label for="wk">Following</label><select id="wk">${p.starts.map((_, i) => `<option value="${i}" ${i === w ? 'selected' : ''}>${wkName(i)}${i === calWeek() ? ' (by date)' : ''}</option>`).join('')}</select><span>Missed a whole week? Pick the previous one.</span></div>
+      <div class="wk"><label for="wk">Following</label><select id="wk">${p.focus.map((_, i) => `<option value="${i}" ${i === w ? 'selected' : ''}>${wkName(i)}${i === weekOf(count()) ? ' (by check-ins)' : ''}</option>`).join('')}</select><span>Each day you check in moves the plan on by one. Missed a whole week? Pick the previous one.</span></div>
       ${parts.map(g => `<h2>${g.p}</h2><ul class="list">${g.xs.map(i => { const x = EX[i.ex], off = S.off[S.plan].includes(i.ex); return `<li class="${off ? 'off' : ''}"><div class="th">${still(i.ex)}</div><div><h3>${x.n}</h3><p>${amount(i)}</p><details><summary>How to</summary><p>${x.cue}</p><p>Plan: ${x.dose}.</p>${x.src ? `<p><a href="${x.src[1]}" target="_blank" rel="noopener">Watch: ${x.src[0]}</a></p>` : ''}</details></div><button class="tog" data-off="${i.ex}" aria-pressed="${!off}" aria-label="Include ${x.n}">${off ? 'Skipped' : 'Included'}</button></li>`; }).join('')}</ul>`).join('')}
     </div>`;
   },
@@ -211,9 +216,9 @@ const V = {
     const warn = e.pain === 'pain' ? (n ? 'The plan says soreness is fine but this is not. Skip hard stretching and see a physio if it stays.' : 'The plan says stop for today. Sit-bone pain often gets worse with deep stretching, so get it checked.')
       : e.nerve === 'bad' ? (n ? 'That means you went too far. Back off to a milder pull next time. If it keeps lingering, see a physio.' : 'This plan assumes the nerve is not the limit. Use the nerve plan instead, or add its daily flossing.') : '';
     return `<div class="in body"><div class="dt"><button data-day="-1" aria-label="Previous day">‹</button><h1>${d === today() ? 'Today' : nice(d, { weekday: 'short', day: 'numeric', month: 'short' })}</h1><button data-day="1" aria-label="Next day" ${d >= today() ? 'disabled' : ''}>›</button></div>
-      <p class="sub">${p.name}. Saves as you tap.${saveOk ? '' : ' <b>This browser is blocking storage, so nothing is being saved.</b>'}</p>
+      <p class="sub">${p.name}, day ${pos(d) + 1}. Saves as you tap.${saveOk ? '' : ' <b>This browser is blocking storage, so nothing is being saved.</b>'}</p>
       <h2>What did you do?</h2>${Object.entries(p.kinds).map(([k, l]) => `<div class="step"><span>${l}</span><button data-step="${k}" data-by="-1" aria-label="One less">−</button><output>${+e[k] || 0}</output><button data-step="${k}" data-by="1" aria-label="One more">+</button></div>`).join('')}
-      <h2>How strong was the stretch?</h2>${pills('effort', e.effort, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(x => [x, x]))}<p class="sub">Plan target: ${n ? (week() < 2 ? '5 to 6 on hamstrings, mild on flossing' : 'calm on hamstrings, mild on flossing') : '6 to 7'}.</p>
+      <h2>How strong was the stretch?</h2>${pills('effort', e.effort, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(x => [x, x]))}<p class="sub">Plan target: ${n ? (week(d) < 2 ? '5 to 6 on hamstrings, mild on flossing' : 'calm on hamstrings, mild on flossing') : '6 to 7'}.</p>
       <h2>Any soreness or pain?</h2>${pills('pain', e.pain, [['none', 'None'], ['sore', 'Normal soreness'], ['pain', p.pain]])}
       <h2>Any nerve symptoms?</h2>${pills('nerve', e.nerve, [['none', 'None'], ['mild', 'Mild pull that went away'], ['bad', 'Sharp, burning, tingling or lingering']])}
       ${warn ? `<p class="warn" role="status">${warn}</p>` : ''}
@@ -225,16 +230,19 @@ const V = {
       <h2><label for="note">Note</label></h2><textarea id="note" rows="3">${esc(e.note)}</textarea></div>`;
   },
   progress() {
-    const p = P(), L = S.log[S.plan], t = today(), dl = p.daily;
-    const rows = p.starts.map((s, i) => {
-      const end = i < 7 ? add(p.starts[i + 1], -1) : '2027-02-06', ds = []; for (let d = s; d <= end; d = add(d, 1)) ds.push(d);
-      const ses = ds.reduce((a, d) => a + (+L[d]?.session || 0), 0), fl = ds.filter(d => L[d]?.[dl] || (S.plan === 'muscle' && L[d]?.session)).length;
-      return `<div class="wrow ${i === calWeek() ? 'cur' : ''}"><h3>${wkName(i)}</h3><div class="days">${ds.map(d => `<button data-go="${d}" ${d > t ? 'disabled' : ''} class="${L[d]?.session ? 'full' : L[d]?.[dl] ? 'half' : ''}" aria-label="${nice(d)}${L[d]?.session ? ', full session' : L[d]?.[dl] ? `, ${p.kinds[dl].toLowerCase()}` : ''}">${day(d).getDate()}</button>`).join('')}</div><p>${p.per[i] === '0' ? 'Floss and measure' : `${ses} of ${p.per[i]} sessions`}, active ${fl} of ${ds.length} days</p></div>`;
+    const p = P(), L = S.log[S.plan], dl = p.daily;
+    const all = checkins(), back = S.back[S.plan], now = Math.floor(count() / 7);
+    const rows = Array.from({ length: Math.max(8, now + 1) }, (_, i) => {
+      const ds = all.slice(i * 7, i * 7 + 7), ses = ds.reduce((a, d) => a + (+L[d].session || 0), 0);
+      const cells = Array.from({ length: 7 }, (_, j) => { const d = ds[j]; return d ? `<button data-go="${d}" class="${L[d].session ? 'full' : L[d][dl] ? 'half' : ''}" aria-label="Day ${i * 7 + j + 1}, ${nice(d)}${L[d].session ? ', full session' : L[d][dl] ? `, ${p.kinds[dl].toLowerCase()}` : ''}">${i * 7 + j + 1}</button>` : `<button disabled>${i * 7 + j + 1}</button>`; }).join('');
+      const goal = !back && i < 7 && p.per[i] !== '0' ? ` of ${p.per[i]}` : '';
+      const span = ds.length ? `, ${nice(ds[0], { day: 'numeric', month: 'short' })}${ds.length > 1 ? ` to ${nice(ds.at(-1), { day: 'numeric', month: 'short' })}` : ''}` : '';
+      return `<div class="wrow ${i === now ? 'cur' : ''}"><h3>${back || i > 7 ? `Days ${i * 7 + 1} to ${i * 7 + 7}` : wkName(i)}</h3><div class="days">${cells}</div><p>${ses}${goal} sessions${span}</p></div>`;
     }).join('');
     const F = [['splitL', 'Split gap left', 'cm'], ['splitR', 'Split gap right', 'cm'], ['blocks', 'Blocks', ''], ['raise', 'Leg raise', '°']];
     const m = F.map(([k, l, u]) => { const v = Object.keys(L).sort().filter(d => L[d][k] != null && L[d][k] !== '').map(d => [d, +L[d][k]]); return { l, u, v }; }).filter(x => x.v.length);
-    return `<div class="in body"><h1>Progress</h1><p class="sub">${p.name}. Tap a day to open its check-in. Solid is a full session, pale is ${p.kinds[dl].toLowerCase()}.</p>${rows}
-      <h2>Measurements</h2>${m.length ? m.map(x => { const mx = Math.max(...x.v.map(v => v[1]), 1), ch = +(x.v.at(-1)[1] - x.v[0][1]).toFixed(1); return `<div class="m"><h3>${x.l}${x.v.length > 1 ? `, ${ch > 0 ? '+' : ''}${ch}${x.u && ' ' + x.u} since ${nice(x.v[0][0], { day: 'numeric', month: 'short' })}` : ''}</h3>${x.v.map(([d, v]) => `<div class="bar"><span>${nice(d, { day: 'numeric', month: 'short' })}</span><i><b style="width:${100 * v / mx}%"></b></i><span>${v}${x.u && ' ' + x.u}</span></div>`).join('')}</div>`; }).join('') : `<p>None yet. Add them in the <a href="#checkin">check-in</a>, on Sundays and on 4 and 18 January.</p>`}</div>`;
+    return `<div class="in body"><h1>Progress</h1><p class="sub">${p.name}. ${all.length} ${all.length === 1 ? 'day' : 'days'} checked in. Tap one to open it. Solid is a full session, pale is ${p.kinds[dl].toLowerCase()}.</p>${rows}
+      <h2>Measurements</h2>${m.length ? m.map(x => { const mx = Math.max(...x.v.map(v => v[1]), 1), ch = +(x.v.at(-1)[1] - x.v[0][1]).toFixed(1); return `<div class="m"><h3>${x.l}${x.v.length > 1 ? `, ${ch > 0 ? '+' : ''}${ch}${x.u && ' ' + x.u} since ${nice(x.v[0][0], { day: 'numeric', month: 'short' })}` : ''}</h3>${x.v.map(([d, v]) => `<div class="bar"><span>${nice(d, { day: 'numeric', month: 'short' })}</span><i><b style="width:${100 * v / mx}%"></b></i><span>${v}${x.u && ' ' + x.u}</span></div>`).join('')}</div>`; }).join('') : `<p>None yet. Add them in the <a href="#checkin">check-in</a>, on day 1 and on the last day of each week.</p>`}</div>`;
   },
   settings() {
     const c = S.set, r = (k, l, a, b, s, u = 's') => `<label class="rng" for="s-${k}">${l}<output>${c[k]} ${u}</output><input type="range" id="s-${k}" data-rng="${k}" min="${a}" max="${b}" step="${s}" value="${esc(c[k])}"></label>`;
@@ -291,7 +299,7 @@ document.addEventListener('input', ev => {
 document.addEventListener('change', async ev => {
   const e = ev.target;
   if (e.id === 'plan') { S.plan = e.value; kind = null; save(); render(); }
-  if (e.id === 'wk') { S.shift[S.plan] = +e.value - calWeek(); save(); render(); }
+  if (e.id === 'wk') { S.back[S.plan] = +e.value === weekOf(count()) ? 0 : e.value * 7 - count(); save(); render(); }
   if (e.id === 's-voice') { S.set.voice = e.value; save(); }
   if (e.dataset.ck) { S.set[e.dataset.ck] = e.checked; save(); }
   if (e.id === 'file' && e.files[0]) { let m = 'Backup loaded.'; try { merge(JSON.parse(await e.files[0].text())); save(); } catch { m = 'That file is not a backup from this app. Nothing changed.'; } render(); $('#msg').textContent = m; }
