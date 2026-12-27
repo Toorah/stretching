@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Front split trainer</title>
+<meta name="description" content="Guided front split stretching with spoken cues, timers and a daily check-in.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4a1236">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Gabarito:wght@600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="in"><select id="plan" aria-label="Plan"></select><nav><a href="#today">Today</a><a href="#checkin">Check-in</a><a href="#progress">Progress</a><a href="#settings">Settings</a></nav></div></header>
+<main></main>
+<div id="player" role="dialog" aria-label="Guided session" hidden>
+  <div class="ptop"><button id="px">End</button><div class="track"><i id="pbar"></i></div><span id="pleft"></span></div>
+  <div id="pfig"></div>
+  <div class="pinfo">
+    <p id="pside"></p><h2 id="pname"></h2>
+    <div class="pcount"><strong id="pnum"></strong><div><b id="pphase"></b><span id="pof"></span></div></div>
+    <p id="pcue"></p><p id="pvid"></p>
+    <div class="pbtn"><button id="pprev">Back</button><button id="pp">Pause</button><button id="pnx">Skip</button></div>
+    <p id="pnext"></p>
+  </div>
+</div>
+<dialog id="quit"><h2>End here?</h2><p>You can still count what you did.</p><button id="qc">Keep going</button><button id="qd">Log it and check in</button><button id="qx">End without logging</button></dialog>
+<script src="plans.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
